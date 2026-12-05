@@ -16,19 +16,19 @@ FEATURES ?= fingerprint
 .PHONY: install build-macos build-ios build-android build-all prepare
 
 install:
-	FEATURES=$(FEATURES) ./scripts/build_rust.sh install
+	FEATURES="$(FEATURES)" ./scripts/build_rust.sh install
 
 build-macos:
-	FEATURES=$(FEATURES) ./scripts/build_rust.sh macos $(BUILD)
+	FEATURES="$(FEATURES)" ./scripts/build_rust.sh macos $(BUILD)
 
 build-ios:
-	FEATURES=$(FEATURES) ./scripts/build_rust.sh ios $(BUILD)
+	FEATURES="$(FEATURES)" ./scripts/build_rust.sh ios $(BUILD)
 
 build-android:
-	FEATURES=$(FEATURES) ABI=$(ABI) ./scripts/build_rust.sh android $(BUILD)
+	FEATURES="$(FEATURES)" ABI=$(ABI) ./scripts/build_rust.sh android $(BUILD)
 
 build-all:
-	FEATURES=$(FEATURES) ./scripts/build_rust.sh all $(BUILD)
+	FEATURES="$(FEATURES)" ./scripts/build_rust.sh all $(BUILD)
 
 # Full prepare: compile Rust and copy artifacts into plugin directories
 prepare: build-all
