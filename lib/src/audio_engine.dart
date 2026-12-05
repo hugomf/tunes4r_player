@@ -6,6 +6,7 @@ import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 
 import 'models.dart';
+import 'replay_gain.dart';
 import 'tunes4r_player_ffi.dart';
 
 bool _debugPos = false;
@@ -30,15 +31,16 @@ enum SeekStatus {
 // ---------------------------------------------------------------------------
 
 /// Single-packed event written by the Rust monitor thread via
-/// [NativeCallable.isolateGroupBound] and drained by the event-dispatch Timer.
+/// [NativeCallable.listener] and drained by the event-dispatch Timer.
 /// Packed as (eventType << 56) | (intParam & 0xFF...).
 /// A single int64 guarantees atomic read/write on arm64.
 int _gLastPackedEvent = 0;
 
 /// Trampoline called from the Rust monitor thread via
-/// [NativeCallable.isolateGroupBound]. Writes the packed event to
+/// [NativeCallable.listener]. Writes the packed event to
 /// [_gLastPackedEvent] where the event-dispatch Timer picks it up.
-/// Must only access top-level static fields (isolateGroupBound restriction).
+/// Must be a top-level/static function that only touches top-level state
+/// (`.listener` restriction).
 void _onNativeEvent(int eventType, int intParam) {
   _gLastPackedEvent =
       ((eventType & 0xFF) << 56) | (intParam & 0x00FFFFFFFFFFFFFF);
@@ -171,8 +173,17 @@ class AudioEngine {
   int get displayDurationMs => seekClock.durationMs;
 
   AudioEngine._(this._ffi, this._handle) {
-    _eventCallback = NativeCallable<Void Function(Int32, Int64)>
-        .isolateGroupBound(_onNativeEvent);
+    // The Rust monitor thread invokes this callback from a background native
+    // thread, so it must be a `.listener`: it can be called from any thread
+    // and does NOT require the Dart VM's `--experimental-shared-data` flag.
+    // (`.isolateGroupBound` needs that flag on Dart 3.14+, and `.isolateLocal`
+    // can only run on the creating isolate's thread — both crash when the
+    // Rust thread fires the callback.) The listener runs asynchronously on the
+    // isolate's event loop; it only writes [_gLastPackedEvent], which the
+    // 250ms dispatch Timer drains, so the async hop is harmless.
+    _eventCallback = NativeCallable<Void Function(Int32, Int64)>.listener(
+      _onNativeEvent,
+    );
   }
 
   static AudioEngine create({Tunes4rFFI? ffi}) {
@@ -500,6 +511,46 @@ class AudioEngine {
     } finally {
       calloc.free(p);
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // ReplayGain control
+  // ---------------------------------------------------------------------------
+
+  /// Set the ReplayGain mode for playback.
+  /// - [ReplayGainMode.off] - ReplayGain disabled
+  /// - [ReplayGainMode.track] - Track-based loudness normalization
+  /// - [ReplayGainMode.album] - Album-based loudness normalization
+  void setReplayGainMode(ReplayGainMode mode) {
+    _ffi.setReplayGainMode(_h, mode.value);
+  }
+
+  /// Get the current ReplayGain mode.
+  ReplayGainMode get replayGainMode {
+    final modeValue = _ffi.getReplayGainMode(_h);
+    return ReplayGainMode.fromValue(modeValue);
+  }
+
+  /// Enable or disable ReplayGain globally.
+  /// When enabled, the pipeline will apply stored gain values during playback
+  /// if available (from file tags).
+  void setReplayGainEnabled(bool enabled) {
+    _ffi.setReplayGainEnabled(_h, enabled);
+  }
+
+  /// Check if ReplayGain is enabled.
+  bool get isReplayGainEnabled => _ffi.getReplayGainEnabled(_h);
+
+  /// Set the target loudness in LUFS (only applicable for full ReplayGain 2.0).
+  /// Default is -14.0 LUFS (Spotify standard).
+  void setReplayGainTargetLufs(double lufs) {
+    _ffi.setReplayGainTargetLufs(_h, lufs);
+  }
+
+  /// Set the peak clamp threshold in dBFS.
+  /// Default is -1.0 dBFS to prevent clipping.
+  void setReplayGainPeakClamp(double clampDb) {
+    _ffi.setReplayGainPeakClamp(_h, clampDb);
   }
 
   // ---------------------------------------------------------------------------

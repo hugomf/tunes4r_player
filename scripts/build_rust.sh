@@ -305,6 +305,12 @@ build_android() {
   fi
 
   export ANDROID_NDK_HOME
+  # CMake's Android platform module (used by whisper-rs-sys for the `asr`
+  # feature) only honours ANDROID_NDK_ROOT / ANDROID_NDK, not ANDROID_NDK_HOME.
+  # Export both so cmake can locate the NDK; without this, configure aborts with
+  # "Android: Neither the NDK or a standalone toolchain was found."
+  export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+  export ANDROID_NDK="$ANDROID_NDK_HOME"
 
   # rquickjs-sys bindgen needs NDK sysroot + Android target triple to find headers
   local ndk_sysroot="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/darwin-x86_64/sysroot"

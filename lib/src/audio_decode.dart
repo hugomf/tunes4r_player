@@ -12,6 +12,23 @@ class AsrAudio {
   const AsrAudio({required this.wavPath, required this.duration});
 }
 
+/// One recognised word with its start/end in seconds.
+class AsrWordTiming {
+  final double start;
+  final double end;
+  final String text;
+
+  const AsrWordTiming(this.start, this.end, this.text);
+}
+
+/// Result of an on-device transcription.
+class AsrTranscription {
+  final String text;
+  final List<AsrWordTiming> words;
+
+  const AsrTranscription({required this.text, required this.words});
+}
+
 /// Thrown when the file cannot be decoded, with the native reason when there is
 /// one. A caller that only gets `null` cannot tell "this codec is unsupported"
 /// from "the engine is not installed", and ends up showing the wrong advice.
@@ -89,4 +106,37 @@ Future<void> deleteAsrAudio(AsrAudio audio) async {
   } catch (_) {
     // A leaked temp file is not worth failing a transcription that succeeded.
   }
+}
+
+/// Transcribe [wavPath] with the on-device Whisper model in [modelDir].
+///
+/// Returns null when the native library was built without the `asr` feature or
+/// the model is missing; the JSON error is swallowed so the caller can fall
+/// back to the heuristic.
+AsrTranscription? transcribeAsrWords(String wavPath, String modelDir) {
+  final raw = tunes4rFFI.transcribeWords(wavPath, modelDir);
+  if (raw == null || raw.isEmpty) return null;
+
+  final decoded = jsonDecode(raw);
+  if (decoded is! Map) return null;
+  if (decoded['error'] != null) return null;
+
+  final words = <AsrWordTiming>[];
+  final rawWords = decoded['words'];
+  if (rawWords is List) {
+    for (final entry in rawWords) {
+      if (entry is! Map) continue;
+      final start = (entry['start'] as num?)?.toDouble();
+      final end = (entry['end'] as num?)?.toDouble();
+      if (start == null || end == null) continue;
+      words.add(
+        AsrWordTiming(start, end, entry['text']?.toString() ?? ''),
+      );
+    }
+  }
+
+  return AsrTranscription(
+    text: decoded['text']?.toString() ?? '',
+    words: words,
+  );
 }

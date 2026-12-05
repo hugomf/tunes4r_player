@@ -195,6 +195,15 @@ typedef _DecodeAsrWavDart = Pointer<Utf8> Function(
   int,
 );
 
+typedef _TranscribeWordsNative = Pointer<Utf8> Function(
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+);
+typedef _TranscribeWordsDart = Pointer<Utf8> Function(
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+);
+
 typedef _FingeridHashesNative = Pointer<Utf8> Function(
   Pointer<Int16>,
   Int32,
@@ -231,6 +240,25 @@ typedef _TgExtractDart = Pointer<Utf8> Function(Pointer<Utf8>, Pointer<Utf8>);
 
 typedef _TgFreeStringNative = Void Function(Pointer<Utf8>);
 typedef _TgFreeStringDart = void Function(Pointer<Utf8>);
+
+// ReplayGain FFI typedefs ----------------------------------------
+typedef _EngineSetReplayGainModeNative = Int32 Function(Pointer<Void>, Int32);
+typedef _EngineSetReplayGainModeDart = int Function(Pointer<Void>, int);
+
+typedef _EngineGetReplayGainModeNative = Int32 Function(Pointer<Void>);
+typedef _EngineGetReplayGainModeDart = int Function(Pointer<Void>);
+
+typedef _EngineSetReplayGainEnabledNative = Int32 Function(Pointer<Void>, Bool);
+typedef _EngineSetReplayGainEnabledDart = int Function(Pointer<Void>, bool);
+
+typedef _EngineGetReplayGainEnabledNative = Bool Function(Pointer<Void>);
+typedef _EngineGetReplayGainEnabledDart = bool Function(Pointer<Void>);
+
+typedef _EngineSetReplayGainTargetLufsNative = Int32 Function(Pointer<Void>, Float);
+typedef _EngineSetReplayGainTargetLufsDart = int Function(Pointer<Void>, double);
+
+typedef _EngineSetReplayGainPeakClampNative = Int32 Function(Pointer<Void>, Float);
+typedef _EngineSetReplayGainPeakClampDart = int Function(Pointer<Void>, double);
 
 // ---------------------------------------------------------------------------
 // Low-level FFI wrapper
@@ -280,6 +308,7 @@ class Tunes4rFFI {
   _GetFingerprintDart? _getFingerprint;
   _FingerprintFileDart? _fingerprintFile;
   _DecodeAsrWavDart? _decodeAsrWav;
+  _TranscribeWordsDart? _transcribeWords;
   _FingeridHashesDart? _fingeridHashes;
   _GetFingeridHashesDart? _getFingeridHashes;
   _YoutubeGetStreamUrlDart? _youtubeGetStreamUrl;
@@ -289,6 +318,14 @@ class Tunes4rFFI {
   _TgSearchDart? _tgSearch;
   _TgExtractDart? _tgExtract;
   _TgFreeStringDart? _tgFreeString;
+
+  // ReplayGain functions
+  late _EngineSetReplayGainModeDart _setReplayGainMode;
+  late _EngineGetReplayGainModeDart _getReplayGainMode;
+  late _EngineSetReplayGainEnabledDart _setReplayGainEnabled;
+  late _EngineGetReplayGainEnabledDart _getReplayGainEnabled;
+  late _EngineSetReplayGainTargetLufsDart _setReplayGainTargetLufs;
+  late _EngineSetReplayGainPeakClampDart _setReplayGainPeakClamp;
 
   String? get initError => _initError;
   bool get isInitialized => _isInitialized;
@@ -483,11 +520,63 @@ class Tunes4rFFI {
     _getLoadError = l.lookup<NativeFunction<_EngineGetLoadErrorNative>>(
       'audio_engine_get_load_error',
     ).asFunction();
+    _bindReplayGainSymbols(l);
     _bindYoutubeSymbols(l);
     _bindIdentifySong(l);
     _bindRecordSongId(l);
     _bindFingeridHashes(l);
     _bindTelegramSymbols(l);
+  }
+
+  void _bindReplayGainSymbols(DynamicLibrary l) {
+    try {
+      _setReplayGainMode = l.lookup<NativeFunction<_EngineSetReplayGainModeNative>>(
+        'audio_engine_set_replay_gain_mode',
+      ).asFunction();
+      debugPrint('[tunes4r] setReplayGainMode bound');
+    } catch (_) {
+      debugPrint('[tunes4r] Optional symbol not found: audio_engine_set_replay_gain_mode');
+    }
+    try {
+      _getReplayGainMode = l.lookup<NativeFunction<_EngineGetReplayGainModeNative>>(
+        'audio_engine_get_replay_gain_mode',
+      ).asFunction();
+      debugPrint('[tunes4r] getReplayGainMode bound');
+    } catch (_) {
+      debugPrint('[tunes4r] Optional symbol not found: audio_engine_get_replay_gain_mode');
+    }
+    try {
+      _setReplayGainEnabled = l.lookup<NativeFunction<_EngineSetReplayGainEnabledNative>>(
+        'audio_engine_set_replay_gain_enabled',
+      ).asFunction();
+      debugPrint('[tunes4r] setReplayGainEnabled bound');
+    } catch (_) {
+      debugPrint('[tunes4r] Optional symbol not found: audio_engine_set_replay_gain_enabled');
+    }
+    try {
+      _getReplayGainEnabled = l.lookup<NativeFunction<_EngineGetReplayGainEnabledNative>>(
+        'audio_engine_get_replay_gain_enabled',
+      ).asFunction();
+      debugPrint('[tunes4r] getReplayGainEnabled bound');
+    } catch (_) {
+      debugPrint('[tunes4r] Optional symbol not found: audio_engine_get_replay_gain_enabled');
+    }
+    try {
+      _setReplayGainTargetLufs = l.lookup<NativeFunction<_EngineSetReplayGainTargetLufsNative>>(
+        'audio_engine_set_replay_gain_target_lufs',
+      ).asFunction();
+      debugPrint('[tunes4r] setReplayGainTargetLufs bound');
+    } catch (_) {
+      debugPrint('[tunes4r] Optional symbol not found: audio_engine_set_replay_gain_target_lufs');
+    }
+    try {
+      _setReplayGainPeakClamp = l.lookup<NativeFunction<_EngineSetReplayGainPeakClampNative>>(
+        'audio_engine_set_replay_gain_peak_clamp',
+      ).asFunction();
+      debugPrint('[tunes4r] setReplayGainPeakClamp bound');
+    } catch (_) {
+      debugPrint('[tunes4r] Optional symbol not found: audio_engine_set_replay_gain_peak_clamp');
+    }
   }
 
   void _bindYoutubeSymbols(DynamicLibrary l) {
@@ -580,6 +669,19 @@ class Tunes4rFFI {
         '[tunes4r] Optional symbol not found: audio_engine_decode_asr_wav',
       );
       _decodeAsrWav = null;
+    }
+    try {
+      _transcribeWords = l
+          .lookup<NativeFunction<_TranscribeWordsNative>>(
+            'audio_engine_transcribe_words',
+          )
+          .asFunction();
+      debugPrint('[tunes4r] transcribeWords bound');
+    } catch (_) {
+      debugPrint(
+        '[tunes4r] Optional symbol not found: audio_engine_transcribe_words',
+      );
+      _transcribeWords = null;
     }
   }
 
@@ -770,6 +872,34 @@ class Tunes4rFFI {
   int getPreGain(Pointer<Void> h, Pointer<Float> gainDb) =>
       _getPreGain(h, gainDb);
 
+  // ReplayGain methods --------------------------------------------------
+
+  /// Set the ReplayGain mode for playback (Off=0, Track=1, Album=2).
+  /// Returns 0 on success, -1 on null handle.
+  int setReplayGainMode(Pointer<Void> h, int mode) =>
+      _setReplayGainMode(h, mode);
+
+  /// Get the current ReplayGain mode (0=Off, 1=Track, 2=Album).
+  int getReplayGainMode(Pointer<Void> h) => _getReplayGainMode(h);
+
+  /// Enable or disable ReplayGain globally.
+  /// Returns 0 on success, -1 on null handle.
+  int setReplayGainEnabled(Pointer<Void> h, bool enabled) =>
+      _setReplayGainEnabled(h, enabled);
+
+  /// Check if ReplayGain is enabled.
+  bool getReplayGainEnabled(Pointer<Void> h) => _getReplayGainEnabled(h);
+
+  /// Set the target loudness in LUFS (only applicable for full ReplayGain 2.0).
+  /// Returns 0 on success, -1 on null handle.
+  int setReplayGainTargetLufs(Pointer<Void> h, double targetLufs) =>
+      _setReplayGainTargetLufs(h, targetLufs.clamp(-20.0, -8.0));
+
+  /// Set the peak clamp threshold in dBFS.
+  /// Returns 0 on success, -1 on null handle.
+  int setReplayGainPeakClamp(Pointer<Void> h, double clampDb) =>
+      _setReplayGainPeakClamp(h, clampDb.clamp(-6.0, 0.0));
+
   String? identifySong(Pointer<Int16> pcm, int len, int sampleRate) {
     final fn = _identifySong;
     if (fn == null) return null;
@@ -836,6 +966,34 @@ class Tunes4rFFI {
     } finally {
       calloc.free(inputPtr);
       calloc.free(outputPtr);
+    }
+  }
+
+  /// Transcribe [input] (a 16 kHz mono WAV) with the Whisper model in
+  /// [modelDir].
+  ///
+  /// Returns the raw JSON (`{"text":...,"words":[...]}` or `{"error":...}`), or
+  /// null when the native library was built without the `asr` feature. The
+  /// result is freed with `youtube_free_string`.
+  String? transcribeWords(String input, String modelDir) {
+    final fn = _transcribeWords;
+    if (fn == null) return null;
+    final free = _youtubeFreeString;
+    final inputPtr = input.toNativeUtf8();
+    final modelPtr = modelDir.toNativeUtf8();
+    try {
+      final resultPtr = fn(inputPtr, modelPtr);
+      if (resultPtr == nullptr) return null;
+      final s = resultPtr.toDartString();
+      if (free != null) {
+        free.call(resultPtr);
+      } else {
+        calloc.free(resultPtr);
+      }
+      return s.isEmpty ? null : s;
+    } finally {
+      calloc.free(inputPtr);
+      calloc.free(modelPtr);
     }
   }
 

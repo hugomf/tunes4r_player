@@ -12,6 +12,7 @@ export 'src/tunes4r_player_ffi.dart'
         engineEventError,
         engineEventSeekQueued,
         engineEventSeekFailed;
+export 'src/replay_gain.dart' show ReplayGainMode, ReplayGainSettings, ReplayGainTags;
 export 'src/models.dart'
     show
         PlaybackState,
@@ -26,4 +27,11 @@ export 'src/models.dart'
 export 'src/audio_engine.dart' show AudioEngine, SeekStatus;
 export 'src/file_fingerprinter.dart' show AudioFingerprint, fingerprintAudioFile;
 export 'src/audio_decode.dart'
-    show AsrAudio, AsrAudioException, extractAsrAudio, deleteAsrAudio;
+    show
+        AsrAudio,
+        AsrAudioException,
+        AsrTranscription,
+        AsrWordTiming,
+        extractAsrAudio,
+        deleteAsrAudio,
+        transcribeAsrWords;
